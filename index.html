@@ -204,7 +204,7 @@ footer{padding:34px 0;color:var(--muted);font-size:.88rem;text-align:center;bord
       <div class="btns">
         <a class="btn primary" href="#projects">View my projects
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-        <a class="btn" data-gh href="https://github.com/TU_USUARIO" target="_blank" rel="noopener">
+        <a class="btn" data-gh href="https://github.com/brunobernalsalaberria" target="_blank" rel="noopener">
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.15.08 1.76 1.19 1.76 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.69 5.4-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5z"/></svg> GitHub</a>
         <a class="btn" href="mailto:brunobernaldev@gmail.com">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg> Email me</a>
@@ -387,7 +387,7 @@ footer{padding:34px 0;color:var(--muted);font-size:.88rem;text-align:center;bord
       <p class="sub">I’m open to junior roles in Python, AI, Big Data and full-stack development, in Málaga or remote. If you think I could fit your team, write to me.</p>
       <div class="btns">
         <a class="btn primary" href="mailto:brunobernaldev@gmail.com">brunobernaldev@gmail.com</a>
-        <a class="btn" data-gh href="https://github.com/TU_USUARIO" target="_blank" rel="noopener">See my GitHub</a>
+        <a class="btn" data-gh href="https://github.com/brunobernalsalaberria" target="_blank" rel="noopener">See my GitHub</a>
       </div>
     </div>
   </div>
@@ -400,15 +400,34 @@ footer{padding:34px 0;color:var(--muted);font-size:.88rem;text-align:center;bord
 </footer>
 
 <script>
-  // ➜ ÚNICO CAMBIO NECESARIO: escribe aquí tu usuario nuevo de GitHub.
-  const GITHUB_USER = "TU_USUARIO";
-
   document.documentElement.classList.add("js");
-  const base = "https://github.com/" + GITHUB_USER;
-  document.querySelectorAll("[data-gh]").forEach(a => a.href = base);
-  document.querySelectorAll("[data-repo]").forEach(a => {
-    a.href = base + "/" + a.dataset.repo + (a.dataset.path ? "/" + a.dataset.path : "");
-  });
+
+  // Los enlaces "View code" se calculan solos:
+  //  1) El usuario se saca de la dirección de la web (usuario.github.io).
+  //  2) Si un repositorio aún no existe en esa cuenta (error 404), se enlaza el de la cuenta antigua.
+  const OLD_USER = "brunobernalsalaberria";
+  const host = location.hostname;
+  const NEW_USER = host.endsWith(".github.io") ? host.split(".")[0] : OLD_USER;
+  const profile = u => "https://github.com/" + u;
+  const setRepo = (a, u) => {
+    a.href = profile(u) + "/" + a.dataset.repo + (a.dataset.path ? "/" + a.dataset.path : "");
+  };
+
+  document.querySelectorAll("[data-gh]").forEach(a => a.href = profile(NEW_USER));
+  document.querySelectorAll("[data-repo]").forEach(a => setRepo(a, NEW_USER));
+
+  if (NEW_USER !== OLD_USER) {
+    const repos = [...new Set([...document.querySelectorAll("[data-repo]")].map(a => a.dataset.repo))];
+    repos.forEach(repo => {
+      fetch("https://api.github.com/repos/" + NEW_USER + "/" + repo)
+        .then(r => {
+          if (r.status === 404) {
+            document.querySelectorAll('[data-repo="' + repo + '"]').forEach(a => setRepo(a, OLD_USER));
+          }
+        })
+        .catch(() => {});
+    });
+  }
 
   const items = document.querySelectorAll(".reveal");
   if ("IntersectionObserver" in window) {
